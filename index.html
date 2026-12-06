@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<title>Data Locker — On-chain CRUD</title>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10151d;--panel:#192332;--field:#101720;--line:rgba(169,190,216,.16);--text:#f2f6fc;--muted:#9baabd;--subtle:#718198;--purple:#8b7cff;--teal:#5eead4;--green:#65d6a4;--red:#ff8585;--amber:#f2c879}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 8% 0%,#342d6540,transparent 35rem),radial-gradient(ellipse at 95% 10%,#165b5130,transparent 30rem),var(--bg);color:var(--text);font:14px "DM Sans",sans-serif;line-height:1.55}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.shell{width:min(1120px,calc(100% - 32px));margin:auto}
+header{position:sticky;top:0;z-index:10;background:#10151de8;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--purple),#6559df);font-size:21px}.brand-name{font:700 18px "Space Grotesk",sans-serif}.brand-sub{font-size:11px;color:var(--muted)}.nav-actions{display:flex;align-items:center;gap:9px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 11px;font-size:11px;color:var(--muted);white-space:nowrap}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-right:7px}.btn{border:1px solid transparent;border-radius:11px;padding:10px 14px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.18s}.btn:hover{filter:brightness(1.09);transform:translateY(-1px)}.primary{background:linear-gradient(135deg,var(--purple),#6e60eb);color:white}.secondary{background:#ffffff09;border-color:var(--line);color:var(--text)}.danger{background:#ff85851a;border-color:#ff85854d;color:#ffaaaa}.small{padding:7px 10px;font-size:11px}
+main{padding:38px 0 60px}.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:23px}.eyebrow{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;font-weight:700;color:#bcb4ff}.hero h1{font:600 clamp(32px,4vw,46px)/1.1 "Space Grotesk",sans-serif;letter-spacing:-1.5px;margin:10px 0}.gradient{background:linear-gradient(100deg,#bdb4ff,#6cebd7);color:transparent;background-clip:text}.hero p{color:var(--muted);max-width:650px;margin:0}.note{max-width:285px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#ffffff05;color:var(--muted);font-size:11px}.note strong{display:block;color:var(--text);margin-bottom:4px;font-size:12px}
+.status{padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:#ffffff05;color:var(--muted);font-size:12px;margin-bottom:18px;overflow-wrap:anywhere}.status.success{color:var(--green)}.status.error{color:var(--red)}.status.working{color:var(--amber)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat{border:1px solid var(--line);border-radius:15px;padding:14px 16px;background:linear-gradient(145deg,#1c2736,#151d29)}.stat-label{font-size:11px;color:var(--muted)}.stat-value{font:600 22px "Space Grotesk",sans-serif;margin-top:4px}.teal{color:var(--teal)}.purple-text{color:#bdb4ff}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:17px;align-items:start}.panel{background:linear-gradient(145deg,#1c2736,#151d29);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 50px #0002}.panel-head{padding:20px 20px 0}.panel-head h2{font:600 20px "Space Grotesk",sans-serif;margin:5px 0}.panel-head p{color:var(--muted);font-size:12px;margin:0}.panel-body{padding:18px 20px 20px}.label-row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:7px}.label-row label{font-size:12px;font-weight:700}.hint{font-size:10px;color:var(--subtle)}input,textarea{width:100%;background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px 13px;color:var(--text);outline:none;margin-bottom:14px;transition:border .2s,box-shadow .2s}textarea{min-height:130px;resize:vertical;line-height:1.6}input:focus,textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px #8b7cff20}input::placeholder,textarea::placeholder{color:#718198}.form-actions{display:flex;gap:9px}.form-actions .btn{flex:1}.section-kicker{font-size:10px;color:#bdb4ff;letter-spacing:2px;text-transform:uppercase;font-weight:700}.hash-preview{border:1px solid #8b7cff44;background:#8b7cff0b;border-radius:12px;padding:11px;margin:-2px 0 15px}.hash-head{display:flex;justify-content:space-between;gap:8px;color:#bdb4ff;font-size:9px;font-weight:700;letter-spacing:1px;margin-bottom:7px}.hash-preview code{display:block;color:#bdb4ff;font:10px/1.7 ui-monospace,monospace;overflow-wrap:anywhere;word-break:break-all}.hash-preview p{font-size:10px;color:var(--muted);margin:7px 0 0}
+.records-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 20px;border-bottom:1px solid var(--line)}.records-head h2{font:600 20px "Space Grotesk",sans-serif;margin:0 0 3px}.records-head p{margin:0;color:var(--muted);font-size:11px}.records-tools{display:flex;gap:8px;align-items:center}.search{width:170px;margin:0;padding:9px 11px;font-size:12px}.record-list{padding:9px}.record{padding:14px 12px;border:1px solid transparent;border-radius:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.record+.record{margin-top:4px}.record:hover{background:#ffffff05;border-color:var(--line)}.record-title{font-weight:700;overflow-wrap:anywhere}.record-meta{font-size:10px;color:var(--subtle);margin-top:4px}.record-preview{font-size:12px;color:var(--muted);margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:560px}.record-preview strong{color:#dbe6f5}.record-hash{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;align-items:center;max-width:600px}.record-hash span{grid-column:1/-1;color:var(--teal);font-size:9px;letter-spacing:1px;text-transform:uppercase;font-weight:700}.record-hash code{font:10px ui-monospace,monospace;color:#bdb4ff;overflow-wrap:anywhere;word-break:break-all}.record-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.tag{font-size:9px;border-radius:99px;padding:4px 7px;background:#8b7cff18;color:#c8c0ff;margin-left:6px}.empty{padding:40px 18px;text-align:center;color:var(--muted)}.empty-icon{font-size:26px;margin-bottom:9px}.empty strong{display:block;color:var(--text);margin-bottom:5px}.empty p{font-size:12px;margin:0}.list-footer{padding:12px 18px;border-top:1px solid var(--line);color:var(--subtle);font-size:10px}.state{display:inline-block;margin-top:7px;font-size:9px;padding:3px 7px;border-radius:99px;background:#65d6a418;color:var(--green)}
+.modal-backdrop{position:fixed;inset:0;background:#05080dc9;backdrop-filter:blur(6px);z-index:30;display:grid;place-items:center;padding:18px}.modal{width:min(520px,100%);background:#192332;border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 90px #0008}.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}.modal-head h2{font:600 19px "Space Grotesk",sans-serif;margin:0}.modal-body{padding:20px}.modal-body p{color:var(--muted);font-size:12px}.detail-label{font-size:9px;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin:15px 0 7px}.detail-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;border:1px solid var(--line);border-radius:11px;padding:12px;background:var(--field)}.detail-hash{display:block;color:#bdb4ff;font:11px/1.7 ui-monospace,monospace;overflow-wrap:anywhere;word-break:break-all;border:1px solid #8b7cff35;border-radius:11px;background:#8b7cff0b;padding:12px}[hidden]{display:none!important}footer{text-align:center;color:var(--subtle);font-size:10px;line-height:1.8;max-width:850px;margin:24px auto 0}.toast{position:fixed;right:18px;bottom:18px;z-index:50;max-width:calc(100% - 36px);padding:12px 15px;background:#202b3a;border:1px solid var(--line);border-radius:12px;box-shadow:0 15px 40px #0005;font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.note{max-width:none}}@media(max-width:580px){.shell{width:calc(100% - 22px)}.nav{min-height:66px}.brand-sub,.chain-pill{display:none}.brand-name{font-size:16px}.nav-actions .btn{padding:9px 10px}.stats{gap:8px}.stat{padding:11px}.stat-value{font-size:19px}.records-head{align-items:flex-start;flex-direction:column}.records-tools{width:100%}.search{flex:1;width:auto}.record{grid-template-columns:1fr}.record-actions{justify-content:flex-start}.panel-head{padding:17px 16px 0}.panel-body{padding:16px}.records-head{padding:17px 16px}}
+</style>
+</head>
+<body>
+<header><div class="shell nav">
+  <div class="brand"><div class="logo">🔐</div><div><div class="brand-name">Data Locker</div><div class="brand-sub">On-chain records workspace</div></div></div>
+  <div class="nav-actions"><span class="pill chain-pill"><span class="dot"></span>Sepolia testnet</span><span id="account" class="pill" hidden></span><button id="connectBtn" class="btn secondary" type="button">Connect wallet</button></div>
+</div></header>
+
+<main class="shell">
+  <section class="hero">
+    <div><div class="eyebrow">Simple blockchain CRUD</div><h1>Your records, <span class="gradient">on-chain.</span></h1><p>Create, view, update and delete records directly through your deployed Solidity contract. No MongoDB or separate backend is used.</p></div>
+    <aside class="note"><strong>Public testnet data</strong>Text is stored as plain text on a public blockchain. The Keccak-256 hash is a fingerprint, not encryption. Never store secrets.</aside>
+  </section>
+
+  <div id="status" class="status" role="status" aria-live="polite">Click Connect wallet to connect MetaMask and check the deployed contract.</div>
+
+  <section class="stats">
+    <div class="stat"><div class="stat-label">My on-chain records</div><div id="recordCount" class="stat-value">—</div></div>
+    <div class="stat"><div class="stat-label">Network</div><div id="chainState" class="stat-value teal" style="font-size:19px">Sepolia</div></div>
+    <div class="stat"><div class="stat-label">Wallet</div><div id="workspaceState" class="stat-value purple-text" style="font-size:19px">Offline</div></div>
+  </section>
+
+  <section class="layout">
+    <article class="panel">
+      <div class="panel-head"><div class="section-kicker" id="formStep">Create record</div><h2 id="formTitle">Add a new record</h2><p id="formDescription">The record is written directly to the blockchain.</p></div>
+      <div class="panel-body">
+        <form id="recordForm">
+          <div class="label-row"><label for="recordTitle">Record title</label><span class="hint">Required</span></div>
+          <input id="recordTitle" maxlength="100" required placeholder="e.g. Project notes">
+          <div class="label-row"><label for="recordContent">Plain text content</label><span class="hint">Required</span></div>
+          <textarea id="recordContent" maxlength="5000" required placeholder="Write your record here..."></textarea>
+          <div class="hash-preview"><div class="hash-head"><span>CONTENT HASH · KECCAK-256</span><span id="hashState">Waiting for text</span></div><code id="hashPreview">The hash will appear as you type…</code><p>The hash is computed in your browser. Both the title and plain text are stored in the contract.</p></div>
+          <div class="form-actions"><button id="saveBtn" class="btn primary" type="submit">Create record</button><button id="cancelBtn" class="btn secondary" type="button" hidden>Cancel</button></div>
+        </form>
+        <p style="font-size:10px;color:var(--subtle);margin:14px 0 0">MetaMask will ask you to approve each write transaction. Wait for the Sepolia confirmation before refreshing records.</p>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="records-head"><div><h2>My records</h2><p id="recordSubtitle">Connect your wallet to read from the contract.</p></div><div class="records-tools"><input id="searchInput" class="search" placeholder="Search records..." aria-label="Search records"><button id="exportBtn" class="btn secondary small" type="button" disabled>Export JSON</button><button id="refreshBtn" class="btn secondary small" type="button">Refresh</button></div></div>
+      <div id="recordList" class="record-list"><div class="empty"><div class="empty-icon">▤</div><strong>No records loaded</strong><p>Connect your wallet to read records from Sepolia.</p></div></div>
+      <div class="list-footer">The records shown here are read directly from the connected wallet's smart contract state.</div>
+    </article>
+  </section>
+  <footer>No database or backend. The smart contract must already be deployed to Sepolia and must implement the CRUD functions in this page's ABI.</footer>
+</main>
+
+<div id="viewModal" class="modal-backdrop" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="viewTitle"><div class="modal-head"><h2 id="viewTitle">Record details</h2><button id="closeModal" class="btn secondary small" type="button">Close</button></div><div class="modal-body"><p id="viewMeta"></p><div class="detail-label">PLAIN TEXT</div><div id="viewContent" class="detail-content"></div><div class="detail-label" style="color:var(--teal)">CONTENT HASH · KECCAK-256</div><code id="viewHash" class="detail-hash"></code><button id="copyHashBtn" class="btn secondary small" style="margin-top:9px" type="button">Copy hash</button><p id="viewTx"></p></div></section></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+"use strict";
+
+// IMPORTANT: this address must be the deployment address of DataLockerCRUD.sol,
+// not the older contract that only has storeData/retrieveData.
+const CONTRACT_ADDRESS = "0x523EDf820b60BE9ed0f60841902fE3bB7668A7c8";
+const SEPOLIA_CHAIN_ID = "0xaa36a7";
+
+const CONTRACT_ABI = [
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"id","type":"uint256"},{"indexed":true,"internalType":"address","name":"owner","type":"address"}],"name":"RecordCreated","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"id","type":"uint256"},{"indexed":true,"internalType":"address","name":"owner","type":"address"}],"name":"RecordDeleted","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"id","type":"uint256"},{"indexed":true,"internalType":"address","name":"owner","type":"address"}],"name":"RecordUpdated","type":"event"},
+  {"inputs":[{"internalType":"string","name":"title","type":"string"},{"internalType":"string","name":"content","type":"string"}],"name":"createRecord","outputs":[{"internalType":"uint256","name":"id","type":"uint256"}],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"id","type":"uint256"}],"name":"deleteRecord","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[],"name":"getMyRecordIds","outputs":[{"internalType":"uint256[]","name":"","type":"uint256[]"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"id","type":"uint256"}],"name":"getRecord","outputs":[{"internalType":"string","name":"title","type":"string"},{"internalType":"string","name":"content","type":"string"},{"internalType":"address","name":"owner","type":"address"},{"internalType":"uint256","name":"createdAt","type":"uint256"},{"internalType":"uint256","name":"updatedAt","type":"uint256"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"id","type":"uint256"}],"name":"recordExists","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"internalType":"uint256","name":"id","type":"uint256"},{"internalType":"string","name":"title","type":"string"},{"internalType":"string","name":"content","type":"string"}],"name":"updateRecord","outputs":[],"stateMutability":"nonpayable","type":"function"}
+];
+
+let provider = null, signer = null, contract = null, walletAddress = null;
+let records = [], editingId = null, toastTimer = null;
+const $ = id => document.getElementById(id);
+
+function setStatus(message, kind = "") { $("status").textContent = message; $("status").className = "status " + kind; }
+function toast(message) { $("toast").textContent = message; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").hidden = true, 3800); }
+function errorMessage(error) {
+  if (error?.code === 4001 || error?.code === "ACTION_REJECTED") return "You rejected the MetaMask request.";
+  if (error?.code === "INSUFFICIENT_FUNDS") return "Your wallet needs Sepolia ETH for gas.";
+  if (error?.code === -32603 || /execution reverted|missing revert data/i.test(error?.message || "")) return "The contract call reverted. The address may point to the old/non-CRUD contract, or its ABI differs. Deploy DataLockerCRUD.sol and paste its address.";
+  return error?.shortMessage || error?.reason || error?.message || "Unknown error.";
+}
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function hashText(text) { return ethers.keccak256(ethers.toUtf8Bytes(text)); }
+function updateHashPreview() {
+  const text = $("recordContent").value;
+  $("hashPreview").textContent = text ? hashText(text) : "The hash will appear as you type…";
+  $("hashState").textContent = text ? "Live preview" : "Waiting for text";
+}
+function fmtTime(seconds) { return new Date(Number(seconds) * 1000).toLocaleString(); }
+
+async function ensureSepolia() {
+  if (!window.ethereum) throw new Error("MetaMask was not detected. Enable the MetaMask extension.");
+  if (typeof ethers === "undefined") throw new Error("Ethers.js failed to load. Check your internet connection.");
+  const chainId = await window.ethereum.request({ method: "eth_chainId" });
+  if (chainId !== SEPOLIA_CHAIN_ID) {
+    setStatus("Switching MetaMask to Sepolia...", "working");
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: SEPOLIA_CHAIN_ID }] });
+    } catch (switchError) {
+      if (switchError.code === 4902) {
+        await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+          chainId: SEPOLIA_CHAIN_ID, chainName: "Sepolia",
+          nativeCurrency: { name: "Sepolia ETH", symbol: "ETH", decimals: 18 },
+          rpcUrls: ["https://ethereum-sepolia-rpc.publicnode.com"],
+          blockExplorerUrls: ["https://sepolia.etherscan.io"]
+        }]});
+      } else { throw switchError; }
+    }
+  }
+  const after = await window.ethereum.request({ method: "eth_chainId" });
+  if (after !== SEPOLIA_CHAIN_ID) throw new Error("Select Ethereum Sepolia in MetaMask and retry.");
+}
+async function connectWallet() {
+  $("connectBtn").disabled = true;
+  try {
+    if (!ethers || !window.ethereum) throw new Error("MetaMask or ethers.js is unavailable. Check the browser extension and internet connection.");
+    if (!ethers.isAddress(CONTRACT_ADDRESS)) throw new Error("CONTRACT_ADDRESS in index.html is invalid.");
+    setStatus("Requesting MetaMask connection...", "working");
+    await window.ethereum.request({ method: "eth_requestAccounts" });
+    await ensureSepolia();
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer = await provider.getSigner();
+    walletAddress = (await signer.getAddress()).toLowerCase();
+
+    setStatus("Checking deployed contract...", "working");
+    const bytecode = await provider.getCode(CONTRACT_ADDRESS);
+    if (!bytecode || bytecode === "0x") throw new Error("No contract bytecode exists at this address on Sepolia. Paste the newly deployed CRUD contract address.");
+    contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+    // This read validates that the deployed contract actually supports this CRUD ABI.
+    await contract.getMyRecordIds();
+
+    $("account").textContent = walletAddress.slice(0,6) + "…" + walletAddress.slice(-4);
+    $("account").hidden = false;
+    $("chainState").textContent = "Sepolia";
+    $("connectBtn").textContent = "Connected";
+    $("connectBtn").className = "btn primary";
+    $("workspaceState").textContent = "Connected";
+    $("workspaceState").className = "stat-value teal";
+    setStatus("Wallet connected and CRUD contract verified. Loading on-chain records...", "working");
+    await loadRecords();
+  } catch (error) {
+    provider = signer = contract = walletAddress = null;
+    records = [];
+    $("account").hidden = true;
+    $("recordCount").textContent = "—";
+    $("workspaceState").textContent = "Offline";
+    $("exportBtn").disabled = true;
+    renderRecords();
+    setStatus("Wallet/contract connection failed: " + errorMessage(error), "error");
+    toast(errorMessage(error));
+  } finally {
+    $("connectBtn").disabled = false;
+  }
+}
+async function ensureReady() {
+  if (!walletAddress || !contract || !signer) throw new Error("Click Connect wallet first.");
+  await ensureSepolia();
+  const current = (await signer.getAddress()).toLowerCase();
+  if (current !== walletAddress) throw new Error("Wallet account changed. Reconnect the wallet.");
+}
+function getCreatedId(receipt) {
+  for (const log of receipt.logs || []) {
+    try {
+      const parsed = contract.interface.parseLog(log);
+      if (parsed?.name === "RecordCreated" && parsed.args.owner.toLowerCase() === walletAddress) return parsed.args.id.toString();
+    } catch (_) {}
+  }
+  return null;
+}
+async function readOne(id) {
+  const data = await contract.getRecord(id);
+  return {
+    id: String(id), title: data.title, content: data.content,
+    owner: data.owner, createdAt: Number(data.createdAt), updatedAt: Number(data.updatedAt)
+  };
+}
+async function loadRecords() {
+  try {
+    await ensureReady();
+    setStatus("Reading your records from the Sepolia contract...", "working");
+    const ids = await contract.getMyRecordIds();
+    const loaded = [];
+    for (const id of ids) {
+      try {
+        if (!(await contract.recordExists(id))) continue;
+        loaded.push(await readOne(id));
+      } catch (err) { console.warn("Could not read record", id.toString(), err); }
+    }
+    records = loaded.reverse();
+    $("exportBtn").disabled = records.length === 0;
+    $("recordCount").textContent = String(records.length);
+    $("recordSubtitle").textContent = `${records.length} record${records.length === 1 ? "" : "s"} read from the blockchain`;
+    renderRecords();
+    setStatus("Blockchain records loaded successfully.", "success");
+  } catch (error) {
+    setStatus("Could not read records: " + errorMessage(error), "error");
+  }
+}
+function exportRecords() {
+  if (!records.length || !walletAddress) return;
+  const payload = { network: "Sepolia", chainId: SEPOLIA_CHAIN_ID, contract: CONTRACT_ADDRESS, owner: walletAddress, exportedAt: new Date().toISOString(), records };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `data-locker-${walletAddress.slice(2, 8)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  toast("Records exported as JSON.");
+}
+function renderRecords() {
+  const q = $("searchInput").value.trim().toLowerCase();
+  const filtered = records.filter(r => [r.title,r.content,r.id].some(v => String(v).toLowerCase().includes(q)));
+  if (!filtered.length) {
+    $("recordList").innerHTML = `<div class="empty"><div class="empty-icon">▤</div><strong>${records.length ? "No matching records" : "No records on-chain yet"}</strong><p>${records.length ? "Try another search." : "Create a record and approve the Sepolia transaction."}</p></div>`;
+    return;
+  }
+  $("recordList").innerHTML = filtered.map(r => `<div class="record">
+    <div>
+      <div class="record-title">${escapeHtml(r.title)} <span class="tag">ID ${escapeHtml(r.id)}</span></div>
+      <div class="record-meta">Updated ${escapeHtml(fmtTime(r.updatedAt))}</div>
+      <span class="state">Verified by reading contract state</span>
+      <div class="record-preview"><strong>Plain text:</strong> ${escapeHtml(r.content.replace(/\s+/g," "))}</div>
+      <div class="record-hash"><span>Keccak-256 · locally calculated</span><code>${escapeHtml(hashText(r.content))}</code><button class="btn secondary small" onclick="copyHash('${r.id}')">Copy hash</button></div>
+    </div>
+    <div class="record-actions">
+      <button class="btn secondary small" onclick="viewRecord('${r.id}')">View</button>
+      <button class="btn secondary small" onclick="startEdit('${r.id}')">Edit</button>
+      <button class="btn danger small" onclick="deleteRecord('${r.id}')">Delete</button>
+    </div>
+  </div>`).join("");
+}
+function setBusy(busy, label) {
+  $("saveBtn").disabled = busy;
+  $("saveBtn").textContent = label || (editingId ? "Save changes" : "Create record");
+}
+async function submitRecord(event) {
+  event.preventDefault();
+  const title = $("recordTitle").value.trim();
+  const content = $("recordContent").value.trim();
+  if (!title || !content) { setStatus("Enter both a record title and content.", "error"); return; }
+
+  try {
+    await ensureReady();
+
+    // Confirm the target contract can simulate the exact operation BEFORE opening the wallet.
+    // This catches an old/wrong contract before the UI gets stuck waiting for a transaction.
+    if (editingId === null) {
+      setStatus("Checking whether the deployed contract accepts this record...", "working");
+      await contract.createRecord.staticCall(title, content);
+    } else {
+      setStatus("Checking the update against the deployed contract...", "working");
+      await contract.updateRecord.staticCall(editingId, title, content);
+    }
+
+    setBusy(true, "Open MetaMask to confirm...");
+    setStatus("Ready to write. Confirm the transaction in MetaMask. If no popup appears, open the MetaMask extension and check pending requests.", "working");
+
+    let tx;
+    if (editingId === null) tx = await contract.createRecord(title, content);
+    else tx = await contract.updateRecord(editingId, title, content);
+
+    setStatus(`Transaction sent: ${tx.hash}. Waiting for Sepolia confirmation...`, "working");
+    setBusy(true, "Waiting for confirmation...");
+    const receipt = await tx.wait();
+    if (!receipt || receipt.status !== 1) throw new Error("The blockchain transaction reverted.");
+
+    let id = editingId;
+    if (id === null) id = getCreatedId(receipt);
+    if (id === null) {
+      // Fallback if event parsing isn't available: search current wallet records for exact data.
+      const ids = await contract.getMyRecordIds();
+      for (let i = ids.length - 1; i >= 0; i--) {
+        try {
+          if (!(await contract.recordExists(ids[i]))) continue;
+          const rec = await readOne(ids[i]);
+          if (rec.title === title && rec.content === content) { id = rec.id; break; }
+        } catch (_) {}
+      }
+    }
+    if (id === null) throw new Error("Transaction was mined, but the record ID could not be located. Refresh records to verify the on-chain data.");
+
+    // Explicit read-after-write verification. Only report success if blockchain state matches.
+    const verified = await readOne(id);
+    if (verified.title !== title || verified.content !== content) {
+      throw new Error("Transaction confirmed, but read-back content did not match. Refresh records and inspect the contract.");
+    }
+
+    $("recordForm").reset();
+    editingId = null;
+    resetForm();
+    updateHashPreview();
+    await loadRecords();
+    setStatus(`Verified on Sepolia: record #${id} is stored on-chain. Tx: ${tx.hash}`, "success");
+    toast("Saved and verified on blockchain.");
+  } catch (error) {
+    const message = errorMessage(error);
+    setStatus("Save failed: " + message, "error");
+    toast(message);
+    console.error("Data Locker write failed:", error);
+  } finally {
+    setBusy(false);
+  }
+}
+function startEdit(id) {
+  const r = records.find(x => x.id === String(id));
+  if (!r) return;
+  editingId = r.id;
+  $("recordTitle").value = r.title;
+  $("recordContent").value = r.content;
+  $("formTitle").textContent = "Edit record #" + r.id;
+  $("formStep").textContent = "Update record";
+  $("formDescription").textContent = "Changes are written directly to the contract.";
+  $("cancelBtn").hidden = false;
+  updateHashPreview();
+  $("saveBtn").textContent = "Save changes";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function resetForm() {
+  $("formTitle").textContent = "Add a new record";
+  $("formStep").textContent = "Create record";
+  $("formDescription").textContent = "The record is written directly to the blockchain.";
+  $("cancelBtn").hidden = true;
+  $("saveBtn").textContent = "Create record";
+}
+function cancelEdit() { editingId = null; $("recordForm").reset(); resetForm(); updateHashPreview(); }
+async function deleteRecord(id) {
+  const r = records.find(x => x.id === String(id));
+  if (!r || !confirm(`Delete "${r.title}" from the current contract state? The transaction history remains public.`)) return;
+  try {
+    await ensureReady();
+    setStatus("Open MetaMask and confirm the delete transaction...", "working");
+    const tx = await contract.deleteRecord(id);
+    setStatus(`Delete transaction sent: ${tx.hash}. Waiting for confirmation...`, "working");
+    const receipt = await tx.wait();
+    if (!receipt || receipt.status !== 1) throw new Error("Delete transaction reverted.");
+    if (editingId === String(id)) cancelEdit();
+    await loadRecords();
+    setStatus(`Record #${id} was deleted from current contract state. Tx: ${tx.hash}`, "success");
+    toast("Record deleted from blockchain state.");
+  } catch (error) {
+    setStatus("Delete failed: " + errorMessage(error), "error");
+    toast(errorMessage(error));
+    console.error("Delete failed:", error);
+  }
+}
+function viewRecord(id) {
+  const r = records.find(x => x.id === String(id));
+  if (!r) return;
+  $("viewTitle").textContent = r.title;
+  $("viewMeta").textContent = `On-chain record #${r.id} · Created ${fmtTime(r.createdAt)} · Updated ${fmtTime(r.updatedAt)}`;
+  $("viewContent").textContent = r.content;
+  $("viewHash").textContent = hashText(r.content);
+  $("viewTx").textContent = "The title and plain text above were read directly from the deployed contract.";
+  $("viewModal").hidden = false;
+}
+async function copyHash(id) {
+  const r = records.find(x => x.id === String(id));
+  if (r) await copyText(hashText(r.content));
+}
+async function copyText(value) {
+  try { await navigator.clipboard.writeText(value); toast("Hash copied."); }
+  catch (_) { toast("Clipboard access failed. Select and copy the hash manually."); }
+}
+async function copyCurrentHash() { await copyText($("viewHash").textContent); }
+
+$("connectBtn").addEventListener("click", connectWallet);
+$("recordForm").addEventListener("submit", submitRecord);
+$("recordContent").addEventListener("input", updateHashPreview);
+$("cancelBtn").addEventListener("click", cancelEdit);
+$("refreshBtn").addEventListener("click", loadRecords);
+$("exportBtn").addEventListener("click", exportRecords);
+$("searchInput").addEventListener("input", renderRecords);
+$("closeModal").addEventListener("click", () => $("viewModal").hidden = true);
+$("copyHashBtn").addEventListener("click", copyCurrentHash);
+$("viewModal").addEventListener("click", e => { if (e.target === $("viewModal")) $("viewModal").hidden = true; });
+
+if (window.ethereum) {
+  window.ethereum.on("chainChanged", () => {
+    provider = signer = contract = walletAddress = null;
+    $("account").hidden = true;
+    $("workspaceState").textContent = "Offline";
+    $("chainState").textContent = "Reconnect";
+    $("recordCount").textContent = "—";
+    $("exportBtn").disabled = true;
+    $("connectBtn").textContent = "Connect wallet";
+    $("connectBtn").className = "btn secondary";
+    setStatus("Network changed. Click Connect wallet to reconnect to Sepolia.", "error");
+  });
+  window.ethereum.on("accountsChanged", accounts => {
+    provider = signer = contract = walletAddress = null;
+    records = [];
+    $("account").hidden = true;
+    $("recordCount").textContent = "—";
+    $("workspaceState").textContent = "Offline";
+    $("chainState").textContent = "Sepolia";
+    $("exportBtn").disabled = true;
+    $("connectBtn").textContent = "Connect wallet";
+    $("connectBtn").className = "btn secondary";
+    renderRecords();
+    if (!accounts.length) setStatus("MetaMask is disconnected. Connect a wallet to continue.");
+    else setStatus("Wallet account changed. Reconnect to read that account's records.");
+  });
+}
+
+async function init() {
+  updateHashPreview();
+  if (!window.ethereum) {
+    setStatus("MetaMask not detected. Enable the extension, then refresh this page.", "error");
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({method:"eth_accounts"});
+    if (accounts.length) {
+      // Keep connection explicit and simple; user can press Connect to verify contract/network.
+      setStatus("Wallet permission already exists. Click Connect wallet to check Sepolia and the CRUD contract.");
+    }
+  } catch (_) {}
+}
+init();
+</script>
+</body>
+</html>
